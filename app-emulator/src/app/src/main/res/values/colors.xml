@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Палитра ФинСмарт: тёмно-синий для акцентных кнопок, индиго для ссылок -->
+    <color name="dark_navy">#FF1B1E28</color>
+    <color name="indigo">#FF4F46E5</color>
+    <color name="green_ok">#FF22C55E</color>
+    <color name="red_error">#FFEF4444</color>
+</resources>

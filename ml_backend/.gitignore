@@ -1,0 +1,14 @@
+env
+.continue
+chats
+.continueignore
+*/__pycache__
+.env
+training_models
+__pycache__/
+*.pyc
+.git/
+.pytest_cache/
+mypy_cache/
+.ruff_cache/
+data_service/**/__pycache__/

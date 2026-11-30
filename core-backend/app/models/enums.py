@@ -1,0 +1,76 @@
+import enum
+
+class AccountType(enum.Enum):
+    DEPOSIT = "deposit"
+    CHECKING = "checking"
+    LOAN = "loan"
+
+class ContractKind(enum.Enum):
+    ACCRUAL = "accrual"
+    AMORTIZING = "amortizing"
+
+class Timeframe(str, enum.Enum):
+    HOUR = "hour"
+    DAY = "day"
+    WEEK = "week"
+    MONTH = "month"
+    YEAR = "year"
+
+class TransactionCategory(str, enum.Enum):
+    AUTO = "auto"
+    GAS_STATION = "gas-station"
+    PHARMACY = "pharmacy"
+    BUSINESS_SERVICES = "business-services"
+    CHARITY = "charity"
+    HOUSEHOLD_SERVICES = "household-services"
+    GOVERNMENT_PAYMENTS = "government-payments"
+    FOOD_DELIVERY = "food-delivery"
+    UTILITIES = "utilities"
+    ART = "art"
+    RESTAURANTS_CAFES = "restaurants-cafes"
+    CINEMA_THEATRE = "cinema-theatre"
+    COMMISSION = "commission"
+    LOANS = "loans"
+    GAMBLING = "gambling"
+    MARKETPLACES = "marketplaces"
+    MEDICAL_SERVICES = "medical-services"
+    INVESTMENT = "investment"
+    EDUCATION = "education"
+    CLOTHING_SHOES = "clothing-shoes"
+    WHOLESALE = "wholesale"
+    PERFUME_COSMETICS = "perfume-cosmetics"
+    PERSON_TRANSFERS = "person-transfers"
+    TRANSPORT_DELIVERY = "transport-delivery"
+    PETS = "pets"
+    SUBSCRIPTIONS = "subscriptions"
+    HOUSING = "housing"
+    OTHERS = "others"
+    TRAVEL = "travel"
+    BEAUTY_SALONS = "beauty-salons"
+    SELF_EMPLOYMENT = "self-employment"
+    CASH_WITHDRAWAL = "cash-withdrawal"
+    SPORTS_FITNESS = "sports-fitness"
+    SUPERMARKETS = "supermarkets"
+    TOBACCO_STORES = "tobacco-stores"
+    TAXI_CAR_SHARING = "taxi-car-sharing"
+    KIDS_PRODUCTS = "kids-products"
+    HOME_PRODUCTS = "home-products"
+    VEHICLE = "vehicle"
+    INSURANCE = "insurance"
+    HOBBIES = "hobbies"
+    MEMBERSHIP = "membership"
+    ELECTRONICS = "electronics"
+    JEWELRY = "jewelry"
+    TRANSFERS = "transfers"
+    OTHER = "other"
+
+
+class TransactionType(enum.Enum):
+    INCOME = "income"
+    TRANSFER = "transfer"
+    EXPENSE = "expense"
+
+class GoalDisplayStatus(str, enum.Enum):
+    ACTIVE = "active"
+    COMPLETED = "completed"
+    OVERDUE = "overdue"

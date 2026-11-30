@@ -1,0 +1,88 @@
+version: '3.8'
+
+services:
+  # Core Backend Service (Python/FastAPI)
+  core-backend:
+    build:
+      context: ./core-backend
+      dockerfile: Dockerfile
+    container_name: core_backend
+    ports:
+      - "8000:8000"
+    # environment:
+    #   - DATABASE_URL=postgresql://user:password@db:5432/app_db
+    #   - ML_SERVICE_URL=http://ml-backend:8001
+    depends_on:
+      - db
+    networks:
+      - app-network
+    volumes:
+     - ./core-backend:/app
+    restart: unless-stopped
+
+  # ML Backend Service (Python)
+  ml-backend:
+    build:
+      context: ./ml_backend
+      dockerfile: Dockerfile
+    container_name: data_service
+    ports:
+      - "8001:8001"
+   # environment:
+   #   - DATABASE_URL=postgresql://user:password@db:5432/app_db
+   #   - MODEL_PATH=/models/model.pkl
+    depends_on:
+      - db
+    networks:
+      - app-network
+    env_file:
+      - ml_backend.env
+    volumes:
+      - ./ml_backend:/app
+      - ml-models:/models
+    restart: unless-stopped
+
+  # Мобильное приложение (Android-эмулятор с установленным APK)
+  app-emulator:
+    build:
+      context: ./app-emulator
+      dockerfile: Dockerfile
+    container_name: finsmart_app
+    ports:
+      - "5900:5900"
+      - "6080:6080"   # noVNC в браузере
+    devices:
+      - /dev/kvm
+    environment:
+      - EMULATOR_GPU=swiftshader
+      - DEVICE_TYPE=emulator
+      - WEB_VNC=true
+      - VNC_PORT=5900
+      - WEB_VNC_PORT=6080
+    depends_on:
+      - core-backend
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: app_db
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    restart: unless-stopped
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  ml-models:

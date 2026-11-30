@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Фон: тёмно-синий скруглённый квадрат -->
+    <path
+        android:fillColor="#1B1E28"
+        android:pathData="M10,0h28a10,10 0 0 1 10,10v28a10,10 0 0 1 -10,10h-28a10,10 0 0 1 -10,-10v-28a10,10 0 0 1 10,-10z" />
+    <!-- Знак рубля (стилизованный) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M17,34V13h9a6.5,6.5 0 0 1 6.5,6.5a6.5,6.5 0 0 1 -6.5,6.5h-5v3h10v3h-10v2h-4zM21,23h5a3.5,3.5 0 0 0 3.5,-3.5a3.5,3.5 0 0 0 -3.5,-3.5h-5z" />
+</vector>
