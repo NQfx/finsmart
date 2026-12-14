@@ -1,7 +1,5 @@
 import re
-import phonenumbers
-import stdnum.ru
-from natasha import NewsNERTagger
+from data_service.utils.ner_pii import redact as ner_redact
 
 def detect_pii(text: str) -> str:
     ...
@@ -51,10 +49,6 @@ def is_ogrn(string: str) -> bool:
 def is_inn(string: str) -> bool:
     ...
 
-
-
-def getNERobjects(text: str) -> list[str]:
-    """Использует модель NewsNERTagger из проекта Natasha для 
-    поиска имен, организаций и адресов в тексте"""
-    # tagger = NewsNERTagger(emb="")
-    ...
+def clean_all_pii(text: str) -> str:
+    x = ner_redact(text)
+    return x

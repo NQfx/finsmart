@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from services.analytics import AnalyticsService
 from pathlib import Path
 from schemas.analytics import LLMMonthlyReportOut, LLMDailyReportOut
-
+from utils.pii_guard import clean_all_pii
 
 client = AsyncOpenAI(
     api_key=settings.OPENAI_API_KEY,
@@ -93,7 +93,7 @@ class LLMClient:
             max_tokens=self.max_tokens,
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
+                {"role": "user", "content": clean_all_pii(user_prompt)},
             ],
             response_format={
                 "type": "json_schema",
@@ -126,7 +126,7 @@ class LLMClient:
             max_tokens=self.max_tokens,
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
+                {"role": "user", "content": clean_all_pii(user_prompt)},
             ],
             response_format={
                 "type": "json_schema",
