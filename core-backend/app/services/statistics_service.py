@@ -11,7 +11,7 @@ from app.repository.account_repo import AccountRepository
 from app.schemas.statistics import (
     IncomeExpenseOut, IncomeExpenseCategoryOut, 
     IncomeExpenseTimeseriesOut, IncomeExpenseTimeseriesCategoryOut,
-    GoalStatOut, GoalDetailStatOut, GoalPaymentStatOut
+    GoalStatOut, GoalDetailStatOut, GoalPaymentStatOut, DailyReportOut, MonthlyReportOut
 )
 from app.core.exceptions import MLServiceError, MLNotFoundError, GoalNotFound, AccessDenied, AccountNotFound
 
@@ -182,3 +182,52 @@ async def get_goal_payment_stats(db: AsyncSession, user: User, goal_id: int) -> 
         settings.ML_STAT_GOAL_PAYMENT_URL, user, goal_id=goal_id
     )
     return GoalPaymentStatOut.model_validate(data)
+
+
+async def get_daily_report(
+    db: AsyncSession,
+    user: User,
+    account_id: Optional[int] = None
+) -> DailyReportOut:
+    
+    await _validate_account(db, user, account_id)
+
+    url = settings.ML_SERVICE_ANALYTICS_DAILY.format(user_id=user.id)
+    
+    params = {}
+    if account_id is not None:
+        params["account_id"] = account_id
+
+    try:
+        async with httpx.AsyncClient(timeout=settings.ML_SERVICE_TIMEOUT) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            return DailyReportOut.model_validate(response.json())
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            raise MLNotFoundError("Daily report not found")
+        raise MLServiceError(f"ML service error: {exc.response.status_code}")
+    except httpx.RequestError as exc:
+        raise MLServiceError(f"ML service unavailable: {str(exc)}")
+
+async def get_monthly_report(
+    db: AsyncSession,
+    user: User,
+    account_id: Optional[int] = None
+) -> MonthlyReportOut:
+    await _validate_account(db, user, account_id)
+    url = settings.ML_SERVICE_ANALYTICS_MONTHLY.format(user_id=user.id)
+    params = {}
+    if account_id is not None:
+        params["account_id"] = account_id
+    try:
+        async with httpx.AsyncClient(timeout=settings.ML_SERVICE_TIMEOUT) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            return MonthlyReportOut.model_validate(response.json())
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            raise MLNotFoundError("Monthly report not found")
+        raise MLServiceError(f"ML service error: {exc.response.status_code}")
+    except httpx.RequestError as exc:
+        raise MLServiceError(f"ML service unavailable: {str(exc)}")

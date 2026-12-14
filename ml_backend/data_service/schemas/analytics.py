@@ -30,3 +30,11 @@ class LLMMonthlyReportOut(BaseModel):
     problems: str
     successes: str
     interpretation: str
+
+class LLMDailyReportOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    summury: str
+    problems: str
+    successes: str
+    interpretation: str

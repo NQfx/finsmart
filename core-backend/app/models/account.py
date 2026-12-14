@@ -1,5 +1,5 @@
 from decimal import Decimal
-from sqlalchemy import BigInteger, ForeignKey, Numeric, func, DateTime, String
+from sqlalchemy import ForeignKey, Integer, Numeric, func, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime 
 
@@ -9,8 +9,8 @@ from app.models.enums import AccountType
 class Account(Base):
     __tablename__ = "accounts"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String, nullable=False)
     type: Mapped[AccountType]
     balance: Mapped[Decimal] = mapped_column(Numeric, nullable=False)

@@ -289,3 +289,20 @@ data class GoalUpdate(
     val deadline: String? = null,
     @SerialName("account_id") val accountId: Long? = null,
 )
+
+@Serializable
+data class DailyReport(
+    @SerialName("summury") val summary: String = "",
+    val problems: String = "",
+    val successes: String = "",
+    val interpretation: String = "",
+)
+
+@Serializable
+data class MonthlyReport(
+    @SerialName("summury") val summary: String = "",
+    @SerialName("verdict_status") val verdictStatus: String = "",
+    val problems: String = "",
+    val successes: String = "",
+    val interpretation: String = "",
+)

@@ -45,3 +45,17 @@ class GoalPaymentStatOut(BaseModel):
     remaining: Decimal
     months_left: int | None = None
     recommended_monthly: Decimal | None = None
+
+
+class DailyReportOut(BaseModel):
+    summury: str
+    problems: str
+    successes: str
+    interpretation: str
+
+class MonthlyReportOut(BaseModel):
+    summury: str
+    verdict_status: str
+    problems: str
+    successes: str
+    interpretation: str

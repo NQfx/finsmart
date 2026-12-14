@@ -7,7 +7,7 @@ from typing import Optional
 from api.dependecies import get_session
 from analytics.predictor import Predictor
 from analytics.llm import LLMClient
-from schemas.analytics import LLMMonthlyReportOut, RegressionPredictOut
+from schemas.analytics import LLMMonthlyReportOut, LLMDailyReportOut, RegressionPredictOut
 
 router = APIRouter(tags=["Analytics"])
 
@@ -40,3 +40,13 @@ async def get_monthly_llm_report(
     client = LLMClient(session, 0.7, 2000)
     response = await client.get_monthly_report(user_id, account_id, 3)
     return LLMMonthlyReportOut.model_validate(response)
+
+@router.get('/{user_id}/reports/daily/')
+async def get_daily_llm_report(
+        user_id: int,
+        account_id: Optional[int] = None,
+        session: AsyncSession = Depends(get_session),
+    ):
+    client = LLMClient(session, 0.7, 2000)
+    response = await client.get_daily_report(user_id, account_id, 3)
+    return LLMDailyReportOut.model_validate(response)

@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     ML_STAT_GOALS_URL: str = "http://localhost:8001/api/v1/statistics/{user_id}/goals"
     ML_STAT_GOAL_DETAIL_URL: str = "http://localhost:8001/api/v1/statistics/goals/{goal_id}"
     ML_STAT_GOAL_PAYMENT_URL: str = "http://localhost:8001/api/v1/statistics/goals/{goal_id}/recommended-payment"
+    ML_SERVICE_ANALYTICS_DAILY: str = "http://localhost:8001/api/v1/analytics/{user_id}/reports/daily/"
+    ML_SERVICE_ANALYTICS_MONTHLY: str = "http://localhost:8001/api/v1/analytics/{user_id}/reports/monthly/"
 
     @computed_field
     @property

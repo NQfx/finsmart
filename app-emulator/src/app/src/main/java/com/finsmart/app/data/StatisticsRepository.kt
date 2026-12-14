@@ -28,4 +28,12 @@ class StatisticsRepository(private val api: ApiService) {
     suspend fun recommendedPayment(goalId: Long): Result<GoalPaymentStatOut> = runCatchingApi {
         requireBody(api.getGoalRecommendedPayment(goalId), "Не удалось получить платёж")
     }
+    /** Ежедневный LLM-отчёт по финансам (советы). */
+    suspend fun dailyReport(): Result<com.finsmart.app.data.remote.DailyReport> = runCatchingApi {
+        requireBody(api.getDailyReport(), "Не удалось загрузить советы")
+    }
+
+    suspend fun monthlyReport(): Result<com.finsmart.app.data.remote.MonthlyReport> = runCatchingApi {
+        requireBody(api.getMonthlyReport(), "Не удалось загрузить отчёт")
+    }
 }

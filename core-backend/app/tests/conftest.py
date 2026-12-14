@@ -1,68 +1,160 @@
+import asyncio
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+
 import pytest
 import pytest_asyncio
-from typing import AsyncGenerator
-from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    create_async_engine,
+    async_sessionmaker,
+)
 
-from app.main import app
+_PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
+from main import app
+from app.config import settings
 from app.db.base import Base
 from app.db.session import get_db
-from app.models import * # Импортируем все модели, чтобы Base их увидел
-from app.core.security import generate_raw_token, hash_token, token_expiry
-from app.models.user import User
-from app.models.token import SessionToken
+from app.core.security import pwd_context, generate_raw_token, hash_token, token_expiry
+from app.repository.user_repo import UserRepository
+from app.repository.account_repo import AccountRepository
+from app.repository.transaction_repo import TransactionRepository
+from app.repository.goal_repo import GoalRepository
+from app.models.enums import AccountType, TransactionType, TransactionCategory
 
-# Тестовая БД в памяти
-SQLALCHEMY_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
-engine = create_async_engine(SQLALCHEMY_DATABASE_URL, echo=False)
-TestingSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+TEST_DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "test_finsmart.db"))
+TEST_DATABASE_URL = f"sqlite+aiosqlite:///{TEST_DB_PATH}"
 
-@pytest_asyncio.fixture(scope="session", autouse=True)
-async def setup_db():
-    async with engine.begin() as conn:
+os.environ["DB_DRIVER"] = "aiosqlite"
+os.environ["DB_NAME"] = TEST_DB_PATH
+
+test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+TestSessionLocal = async_sessionmaker(
+    bind=test_engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+    autoflush=False,
+)
+
+
+async def _override_get_db() -> AsyncSession:
+    async with TestSessionLocal() as session:
+        try:
+            yield session
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
+
+
+app.dependency_overrides[get_db] = _override_get_db
+
+
+@pytest.fixture(scope="session")
+def event_loop():
+    loop = asyncio.new_event_loop()
+    yield loop
+    loop.close()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def db_session() -> AsyncSession:
+    """Создаёт чистую тестовую БД для каждого теста."""
+    async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    yield
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
 
-@pytest_asyncio.fixture
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    async with TestingSessionLocal() as session:
+    async with TestSessionLocal() as session:
         yield session
 
-@pytest_asyncio.fixture
-async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
-    # Переопределяем зависимость get_db
-    async def override_get_db():
-        yield db_session
+    async with test_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
 
-    app.dependency_overrides[get_db] = override_get_db
-    
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+
+@pytest_asyncio.fixture
+async def client(db_session: AsyncSession) -> AsyncClient:
+    """HTTP-клиент приложения с переопределённой сессией БД."""
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://testserver",
+    ) as ac:
         yield ac
-        
-    app.dependency_overrides.clear()
+
 
 @pytest_asyncio.fixture
-async def test_user(db_session: AsyncSession) -> User:
-    """Создает тестового пользователя напрямую в БД."""
-    user = User(email="test@example.com", password_hash="hashed_password")
-    db_session.add(user)
+async def test_user(db_session: AsyncSession):
+    """Создаёт тестового пользователя и возвращает (user, raw_token)."""
+    user_repo = UserRepository(db_session)
+    user = await user_repo.create(
+        email="test@example.com",
+        password_hash=pwd_context.hash("testpassword123"),
+    )
     await db_session.commit()
     await db_session.refresh(user)
     return user
 
+
 @pytest_asyncio.fixture
-async def auth_headers(db_session: AsyncSession, test_user: User) -> dict:
-    """Генерирует реальный токен для тестового пользователя и возвращает заголовки."""
+async def auth_headers(db_session: AsyncSession, test_user):
+    """Возвращает заголовки с Bearer-токеном для авторизованного пользователя."""
+    from app.repository.token_repo import TokenRepository
+
+    token_repo = TokenRepository(db_session)
     raw_token = generate_raw_token()
-    token = SessionToken(
+    await token_repo.create(
         token_hash=hash_token(raw_token),
         user_id=test_user.id,
-        expires_at=token_expiry()
+        expires_at=token_expiry(),
     )
-    db_session.add(token)
     await db_session.commit()
-    
-    return {"Authorization": f"Bearer {raw_token}"}
+    return {"Authorization": f"Bearer {raw_token}"}, test_user, raw_token
+
+
+@pytest_asyncio.fixture
+async def test_account(db_session: AsyncSession, test_user):
+    """Создаёт тестовый счёт для пользователя."""
+    account_repo = AccountRepository(db_session)
+    account = await account_repo.create(
+        user_id=test_user.id,
+        name="Test Account",
+        type=AccountType.CHECKING,
+        balance=Decimal("1000.00"),
+    )
+    await db_session.commit()
+    await db_session.refresh(account)
+    return account
+
+
+@pytest_asyncio.fixture
+async def second_user(db_session: AsyncSession):
+    """Второй пользователь для проверки изоляции данных."""
+    user_repo = UserRepository(db_session)
+    user = await user_repo.create(
+        email="second@example.com",
+        password_hash=pwd_context.hash("password123"),
+    )
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+
+@pytest_asyncio.fixture
+async def second_user_headers(db_session: AsyncSession, second_user):
+    """Заголовки авторизации для второго пользователя."""
+    from app.repository.token_repo import TokenRepository
+
+    token_repo = TokenRepository(db_session)
+    raw_token = generate_raw_token()
+    await token_repo.create(
+        token_hash=hash_token(raw_token),
+        user_id=second_user.id,
+        expires_at=token_expiry(),
+    )
+    await db_session.commit()
+    return {"Authorization": f"Bearer {raw_token}"}, second_user, raw_token

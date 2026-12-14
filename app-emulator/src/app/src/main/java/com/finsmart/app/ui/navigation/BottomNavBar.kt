@@ -87,6 +87,15 @@ fun BottomNavBar(
                 ArticleIcon(green)
             }
             NavTab(
+                route = Routes.ADVICE,
+                label = "Советы",
+                active = currentRoute == Routes.ADVICE,
+                onTabSelected = onTabSelected,
+                modifier = Modifier.weight(1f),
+            ) { green ->
+                Text("💡", fontSize = 18.sp)
+            }
+            NavTab(
                 route = Routes.PROFILE,
                 label = "Профиль",
                 active = currentRoute == Routes.PROFILE,
@@ -177,4 +186,4 @@ private fun ArticleIcon(color: Color) {
     }
 }
 
-val TAB_ROUTES = setOf(Routes.HOME, Routes.IMPORT, Routes.GOALS, Routes.ARTICLES, Routes.PROFILE)
+val TAB_ROUTES = setOf(Routes.HOME, Routes.IMPORT, Routes.GOALS, Routes.ARTICLES, Routes.ADVICE, Routes.PROFILE)

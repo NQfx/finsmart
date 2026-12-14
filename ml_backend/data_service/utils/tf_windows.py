@@ -28,3 +28,11 @@ def day_window(depth: int, now: date | None = None) -> tuple[datetime, datetime]
     start = datetime.combine(now - timedelta(days=depth - 1), time.min)
     end = datetime.combine(now + timedelta(days=1), time.min)
     return start, end
+
+def preceding_month_window(depth: int, now: date | None = None) -> tuple[datetime, datetime]:
+    month_start, _ = month_window(depth, now=now)
+    return month_window(depth, now=month_start.date() - timedelta(days=1))
+
+def preceding_day_window(depth: int, now: date | None = None) -> tuple[datetime, datetime]:
+    day_start, _ = day_window(depth, now=now)
+    return day_window(depth, now=day_start.date() - timedelta(days=1))

@@ -3,11 +3,20 @@ from typing import Optional
 
 from contracts.transaction import TimeFrame
 from repositories.statistics import StatisticsRepository
-from schemas.statistics import IncomeExpenseTimeSeriesOut
-from utils.tf_windows import month_window, day_window
+from utils.tf_windows import (
+    month_window,
+    day_window,
+    preceding_month_window,
+    preceding_day_window,
+)
 from decimal import Decimal, ROUND_HALF_UP
 
-from schemas.statistics import GoalRecommendedPaymentOut, GoalStatusOut
+from schemas.statistics import (
+    CategoryIncomeExpenseOut,
+    GoalRecommendedPaymentOut,
+    GoalStatusOut,
+    IncomeExpenseTimeSeriesOut,
+)
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,12 +24,6 @@ class AnalyticsService:
     def __init__(self, session: AsyncSession):
         self.session = session
         self.repo = StatisticsRepository(session)
-
-    @staticmethod
-    def _ie_dict(row) -> dict:
-        return IncomeExpenseTimeSeriesOut.model_validate(
-            row, from_attributes=True
-        ).model_dump()
 
     async def get_ie_by_month(
         self,
@@ -39,7 +42,12 @@ class AnalyticsService:
             date_to=date_to,
             account_id=account_id,
         )
-        return [self._ie_dict(r) for r in rows]
+        return [
+            IncomeExpenseTimeSeriesOut.model_validate(
+                r, from_attributes=True
+            ).model_dump()
+            for r in rows
+        ]
 
     async def get_categories_ie_by_month(
         self,
@@ -58,7 +66,34 @@ class AnalyticsService:
             account_id=account_id,
         )
         return [
-            self._ie_dict(r) | {"category": r.category.value} for r in rows
+            CategoryIncomeExpenseOut.model_validate(
+                r, from_attributes=True
+            ).model_dump()
+            for r in rows
+        ]
+
+    async def get_categories_ie_by_day(
+        self,
+        user_id: int,
+        cur_day: int,
+        cur_month_num: int,
+        ref_year: int,
+        depth: int,
+        account_id: Optional[int] = None,
+    ) -> list[dict]:
+        now = date(ref_year, cur_month_num, cur_day)
+        date_from, date_to = day_window(depth, now=now)
+        rows = await self.repo.get_categories_income_expense(
+            user_id=user_id,
+            date_from=date_from,
+            date_to=date_to,
+            account_id=account_id,
+        )
+        return [
+            CategoryIncomeExpenseOut.model_validate(
+                r, from_attributes=True
+            ).model_dump()
+            for r in rows
         ]
 
     async def get_ie_by_day(
@@ -79,7 +114,135 @@ class AnalyticsService:
             date_to=date_to,
             account_id=account_id,
         )
-        return [self._ie_dict(r) for r in rows]
+        return [
+            IncomeExpenseTimeSeriesOut.model_validate(
+                r, from_attributes=True
+            ).model_dump()
+            for r in rows
+        ]
+
+    async def get_ie_delta_by_month(
+        self,
+        user_id: int,
+        cur_month_num: int,
+        ref_year: int,
+        depth: int,
+        account_id: Optional[int] = None,
+    ) -> dict:
+        now = date(ref_year, cur_month_num, 1)
+        date_from, date_to = month_window(depth, now=now)
+
+        current = await self.repo.get_income_expense_timeseries(
+            user_id=user_id,
+            timeframe=TimeFrame.MONTH,
+            date_from=date_from,
+            date_to=date_to,
+            account_id=account_id,
+        )
+
+        prev_from, prev_to = preceding_month_window(depth, now=now)
+        previous = await self.repo.get_income_expense_timeseries(
+            user_id=user_id,
+            timeframe=TimeFrame.MONTH,
+            date_from=prev_from,
+            date_to=prev_to,
+            account_id=account_id,
+        )
+
+        return self._ie_delta(
+            [
+                IncomeExpenseTimeSeriesOut.model_validate(
+                    r, from_attributes=True
+                ).model_dump()
+                for r in current
+            ],
+            [
+                IncomeExpenseTimeSeriesOut.model_validate(
+                    r, from_attributes=True
+                ).model_dump()
+                for r in previous
+            ],
+        )
+
+    async def get_ie_delta_by_day(
+        self,
+        user_id: int,
+        cur_day: int,
+        cur_month_num: int,
+        ref_year: int,
+        depth: int,
+        account_id: Optional[int] = None,
+    ) -> dict:
+        now = date(ref_year, cur_month_num, cur_day)
+        date_from, date_to = day_window(depth, now=now)
+
+        current = await self.repo.get_income_expense_timeseries(
+            user_id=user_id,
+            timeframe=TimeFrame.DAY,
+            date_from=date_from,
+            date_to=date_to,
+            account_id=account_id,
+        )
+
+        prev_from, prev_to = preceding_day_window(depth, now=now)
+        previous = await self.repo.get_income_expense_timeseries(
+            user_id=user_id,
+            timeframe=TimeFrame.DAY,
+            date_from=prev_from,
+            date_to=prev_to,
+            account_id=account_id,
+        )
+
+        return self._ie_delta(
+            [
+                IncomeExpenseTimeSeriesOut.model_validate(
+                    r, from_attributes=True
+                ).model_dump()
+                for r in current
+            ],
+            [
+                IncomeExpenseTimeSeriesOut.model_validate(
+                    r, from_attributes=True
+                ).model_dump()
+                for r in previous
+            ],
+        )
+
+    @staticmethod
+    def _ie_delta(current: list[dict], previous: list[dict]) -> dict:
+        keys = ("total_income", "total_expense", "net_cash_flow")
+
+        def _sum(rows: list[dict], key: str) -> Decimal:
+            return sum(
+                (Decimal(str(r[key])) for r in rows), Decimal(0)
+            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        cur = {k: _sum(current, k) for k in keys}
+        prev = {k: _sum(previous, k) for k in keys}
+
+        delta = {
+            k: (cur[k] - prev[k]).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            for k in keys
+        }
+        delta_pct = {
+            k: (
+                None
+                if prev[k] == Decimal(0)
+                else (delta[k] / prev[k] * Decimal(100)).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+            )
+            for k in keys
+        }
+
+        return {
+            "current": cur,
+            "previous": prev,
+            "delta": delta,
+            "delta_pct": delta_pct,
+        }
 
     async def get_goals(
         self,

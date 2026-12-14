@@ -9,7 +9,7 @@ from app.db.base import Base
 class SessionToken(Base):
     __tablename__ = "session_tokens"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
 
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
@@ -28,7 +28,7 @@ class SessionToken(Base):
 class EmailVerificationToken(Base):
     __tablename__ = "email_verification_tokens"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
 
     user_id: Mapped[int] = mapped_column(

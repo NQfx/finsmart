@@ -9,6 +9,7 @@ object Routes {
     const val IMPORT = "import"
     const val GOALS = "goals"
     const val ARTICLES = "articles"
+    const val ADVICE = "advice"
     const val PROFILE = "profile"
 
     const val GUIDE = "guide"

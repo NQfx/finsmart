@@ -7,7 +7,7 @@ from app.models.enums import TransactionCategory, Timeframe
 from app.schemas.statistics import (
     IncomeExpenseOut, IncomeExpenseCategoryOut,
     IncomeExpenseTimeseriesOut, IncomeExpenseTimeseriesCategoryOut,
-    GoalStatOut, GoalDetailStatOut, GoalPaymentStatOut
+    GoalStatOut, GoalDetailStatOut, GoalPaymentStatOut, DailyReportOut, MonthlyReportOut
 )
 from app.services import statistics_service
 from app.core.exceptions import (
@@ -188,3 +188,48 @@ async def get_goal_payment_stats(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Statistics not found")
     except MLServiceError as e:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+
+
+@router.get(
+    "/reports_daily",
+    response_model=DailyReportOut,
+    summary="Ежедневный LLM-отчет по финансам"
+)
+async def get_daily_report(
+    current_user: CurrentUser,
+    db: DbSession,
+    account_id: Annotated[Optional[int], Query()] = None
+) -> DailyReportOut:
+    try:
+        return await statistics_service.get_daily_report(
+            db, current_user, account_id
+        )
+    except AccountNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    except AccessDenied as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except MLNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+    except MLServiceError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+
+@router.get(
+    "/reports_monthly",
+    response_model=MonthlyReportOut,
+    summary="Ежемесячный LLM-отчет по финансам"
+)
+async def get_monthly_report(
+    current_user: CurrentUser,
+    db: DbSession,
+    account_id: Annotated[Optional[int], Query()] = None
+) -> MonthlyReportOut:
+    try:
+        return await statistics_service.get_monthly_report(db, current_user, account_id)
+    except AccountNotFound:
+        raise HTTPException(status_code=404, detail="Account not found")
+    except AccessDenied as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except MLNotFoundError:
+        raise HTTPException(status_code=404, detail="Report not found")
+    except MLServiceError as e:
+        raise HTTPException(status_code=502, detail=str(e))

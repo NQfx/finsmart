@@ -141,6 +141,12 @@ interface ApiService {
     @GET("statistics/goals/{goal_id}/recommended-payment")
     suspend fun getGoalRecommendedPayment(@Path("goal_id") goalId: Long): Response<GoalPaymentStatOut>
 
+    @GET("statistics/reports_daily")
+    suspend fun getDailyReport(): Response<DailyReport>
+
+    @GET("statistics/reports_monthly")
+    suspend fun getMonthlyReport(): Response<MonthlyReport>
+
     @Multipart
     @POST("files/upload")
     suspend fun uploadFile(

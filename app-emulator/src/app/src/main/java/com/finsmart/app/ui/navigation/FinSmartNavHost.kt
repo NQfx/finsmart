@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import com.finsmart.app.core.AppContainer
 import com.finsmart.app.ui.screens.articles.ArticleDetailScreen
 import com.finsmart.app.ui.screens.articles.ArticlesScreen
+import com.finsmart.app.ui.screens.advice.AdviceScreen
 import com.finsmart.app.ui.screens.auth.LoginScreen
 import com.finsmart.app.ui.screens.auth.RegisterScreen
 import com.finsmart.app.ui.screens.dashboard.HomeScreen
@@ -103,6 +104,9 @@ fun FinSmartNavHost(container: AppContainer) {
                         onOpenArticle = { id -> navController.navigate("article_detail/$id") },
                         container = container,
                     )
+                }
+                composable(Routes.ADVICE) {
+                    AdviceScreen(container = container)
                 }
                 composable(Routes.PROFILE) {
                     ProfileScreen(
